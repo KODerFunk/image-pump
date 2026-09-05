@@ -7,12 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-09-06
+
 ### Fixed
 
 - A throwing subscriber callback no longer jams the pump: the load path
   releases its slot in a `finally` block and every consumer callback
-  (`callback`, `onFailure`) is isolated, so one broken subscriber cannot
-  stall the queue or permanently shrink the concurrency budget.
+  (`callback`, `onFailure`, and the synchronous `immediate` delivery) is
+  isolated, so one broken subscriber cannot stall the queue or permanently
+  shrink the concurrency budget.
 - `dropState` no longer leaves a latent `TypeError` behind: subscriptions of
   the dropped image are removed together with its state, and a queued or
   in-flight load of a dropped image finishes silently instead of

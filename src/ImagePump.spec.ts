@@ -906,6 +906,25 @@ describe('ImagePump', () => {
     expect(createImagePromiseMock).toHaveBeenCalledTimes(1)
   })
 
+  it('isolates a throwing immediate callback', async () => {
+    const image: ITestImage = { id: 1, name: 'a', extension: 'jpg' }
+    const seeding = jest.fn((_loadedSource: string): void => {})
+
+    // Seed a loaded 400 so a later immediate subscriber has something to get
+    const _unsubscribeSeeding = imagePump.subscribe(image, 400, seeding)
+    deferredBySource.get('1/a/400.jpg')!.resolve(true)
+    await flushPromises()
+    expect(seeding).toHaveBeenCalledWith('1/a/400.jpg')
+
+    const throwing = jest.fn((): void => { throw new Error('consumer error') })
+    // The synchronous immediate delivery must not throw out of subscribe
+    expect(() => imagePump.subscribe(image, 200, throwing, { immediate: true })).not.toThrow()
+    expect(throwing).toHaveBeenCalledTimes(1)
+    expect(throwing).toHaveBeenCalledWith('1/a/400.jpg')
+    // The subscription itself is registered despite the exception
+    expect(imagePump.state.get('1/a')!['200']!.subscriptions).toBe(1)
+  })
+
   it('notifies onFailure when a candidate width fails', async () => {
     const image: ITestImage = { id: 1, name: 'a', extension: 'jpg' }
     const onFailure100 = jest.fn((_failure: { source: string; width: number }): void => {})

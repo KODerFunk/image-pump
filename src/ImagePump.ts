@@ -92,7 +92,13 @@ export default class ImagePump<I extends ID, W extends number, ID = I> {
       // Deliver the best already-known source right away; later loads still
       // upgrade it through the regular callback.
       const bestSource = this.getAnyLoaded(image, width)
-      if (bestSource !== undefined) callback(bestSource)
+      if (bestSource !== undefined) {
+        // Same isolation as in publishSuccess: the exception stays with the
+        // consumer instead of breaking the subscribe call.
+        try {
+          callback(bestSource)
+        } catch { /* swallowed on purpose */ }
+      }
     }
     const { createImageId } = this.options
     const imageId = createImageId(image)

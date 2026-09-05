@@ -1,0 +1,84 @@
+{
+  "name": "image-pump",
+  "version": "0.1.0",
+  "description": "Progressive responsive-image loading orchestrator: width ladder, concurrency limit, subscriptions, fallback upgrades without downgrades",
+  "keywords": [
+    "image",
+    "images",
+    "ImgProxy",
+    "responsive",
+    "srcset",
+    "progressive",
+    "loading",
+    "loader",
+    "concurrency",
+    "queue",
+    "fallback"
+  ],
+  "author": "Dmitry Karpunin",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KODerFunk/image-pump.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KODerFunk/image-pump/issues"
+  },
+  "homepage": "https://github.com/KODerFunk/image-pump#readme",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "commonjs",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.cts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.esm.json && tsc -p tsconfig.build.cjs.json && node scripts/prepare-dist.js",
+    "clean": "rm -rf dist coverage",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "jest",
+    "test:ci": "jest --ci",
+    "test:watch": "jest --watch",
+    "check:dist": "publint && attw --pack .",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:dist"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@eslint/js": "^9.9.4",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.13.1",
+    "eslint": "^9.9.4",
+    "eslint-plugin-unicorn": "^65.0.1",
+    "flush-promises": "^1.0.2",
+    "jest": "^30.2.0",
+    "jest-environment-jsdom": "^30.2.0",
+    "publint": "^0.3.24",
+    "ts-jest": "^29.4.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.61.0"
+  }
+}

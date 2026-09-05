@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.build.esm.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "node10",
+    "rewriteRelativeImportExtensions": false,
+    "outDir": "dist/cjs"
+  }
+}

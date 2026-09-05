@@ -71,7 +71,7 @@
     "@eslint/js": "^9.9.4",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.13.1",
-    "eslint": "^9.9.4",
+    "eslint": "^10.9.1",
     "eslint-plugin-unicorn": "^65.0.1",
     "flush-promises": "^1.0.2",
     "jest": "^30.2.0",

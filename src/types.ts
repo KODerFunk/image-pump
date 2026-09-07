@@ -3,7 +3,13 @@ import type { EImagePumpSourceStatus } from './consts.js'
 export interface IImagePumpOptions<I extends ID, W extends number, ID> {
   maxActivePumps: number
   widths: readonly W[]
+  /**
+  Deterministic cache key (same image → same key); called on every lookup, must not throw.
+  */
   createImageId: (image: ID) => string
+  /**
+  Source URL for `(image, width)`, computed once per slot; must not throw.
+  */
   createImageSrc: (image: I, width: W) => string
   /**
    * Stall kill-switch: how long a single load may take before it is treated
@@ -14,9 +20,13 @@ export interface IImagePumpOptions<I extends ID, W extends number, ID> {
 }
 
 export interface IImagePumpLoadFailure<W extends number> {
-  /** The source that failed to load. */
+  /**
+  The source that failed to load.
+  */
   source: string
-  /** The ladder width that failed. */
+  /**
+  The ladder width that failed.
+  */
   width: W
 }
 

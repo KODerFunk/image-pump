@@ -19,7 +19,8 @@ The mechanics:
 - **backpressure**: after a slow load the pump idles its slot for a couple of
   frames, so upgrade bursts cannot starve not-yet-visible images.
 
-Zero runtime dependencies. TypeScript, dual ESM/CJS build.
+Zero runtime dependencies — the whole ESM build is ≈5 KB gzipped. TypeScript,
+dual ESM/CJS build.
 
 ## Contents
 
@@ -383,10 +384,25 @@ and the release process are described in
 - [ ] Retry strategy for `failed` widths (today `failed` is terminal); it
       should distinguish network failures from `decode()` failures, which
       are often transient.
-- [ ] Queue prioritization in `getNextLoad` (visible-first / recency).
+- [ ] Queue prioritization in `getNextLoad` (visible-first / recency) — and,
+      while reworking the queue, cheaper bookkeeping: today picking the next
+      load rescans every subscription against the ladder and every publish
+      filters all subscriptions; a pending-subscription set and a per-image
+      index scale to large galleries.
 - [ ] Configurable loader (replace the default `createImagePromise`, e.g. for
       `fetch` + blob URLs or canvas-driven sources; fold in `crossOrigin` /
       `fetchPriority` knobs — the timeout and error contract already exist).
+- [ ] `prefetch` under a busy queue: when every pump slot is busy, the
+      short-lived subscription is removed before its load starts, so the
+      prefetch silently disappears instead of waiting for a free slot.
+- [ ] Cancel the `loadTimeoutMs` timer once the load settles — today the race
+      keeps the `setTimeout` (and its closure) alive until the timeout fires.
+- [ ] SSR semantics: outside a browser a load silently ends as terminal
+      `failed` (`Image` does not exist); document the behavior and decide
+      whether to guard it.
+- [ ] Runnable examples: a `useImagePump` React hook recipe and a live
+      StackBlitz/CodeSandbox demo.
+- [ ] Lifecycle observability hooks (`onIdle`, load counters) — low priority.
 
 ## License
 

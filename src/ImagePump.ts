@@ -26,17 +26,25 @@ export default class ImagePump<I extends ID, W extends number, ID = I> {
   #subscriptions: IImagePumpImageSubscription<I, W>[] = []
   #activePumps = 0
 
-  /** Live `(imageId, width)` slot cache. Read-only view for consumers. */
+  /**
+   * Live `(imageId, width)` slot cache. Read-only view for consumers —
+   * mutating a slot (`status`, `src`) breaks the pump's invariants.
+   */
   get state(): ReadonlyMap<string, IImagePumpImageState<W>> {
     return this.#state
   }
 
-  /** Live subscription list. Read-only view for consumers. */
+  /**
+   * Live subscription list, exposed for inspection only: `callback` /
+   * `onFailure` are consumer internals — never call them.
+   */
   get subscriptions(): readonly IImagePumpImageSubscription<I, W>[] {
     return this.#subscriptions
   }
 
-  /** Number of loads currently holding a pump slot. */
+  /**
+  Number of loads currently holding a pump slot.
+  */
   get activePumps(): number {
     return this.#activePumps
   }
@@ -49,7 +57,7 @@ export default class ImagePump<I extends ID, W extends number, ID = I> {
     // istanbul ignore next
     if (process.env.NODE_ENV !== 'production') {
       const { maxActivePumps, widths } = options
-      if (!Number.isInteger(maxActivePumps) || maxActivePumps < 1) {
+      if (!Number.isSafeInteger(maxActivePumps) || maxActivePumps < 1) {
         throw new Error(`ImagePump: maxActivePumps must be a positive integer, got ${maxActivePumps}`)
       }
       if (widths.length === 0) {
@@ -120,7 +128,7 @@ export default class ImagePump<I extends ID, W extends number, ID = I> {
       width,
       widthKey,
       callback,
-      ...(options.onFailure ? { onFailure: options.onFailure } : {}),
+      ...(options.onFailure && { onFailure: options.onFailure }),
     }
     this.#subscriptions.push(subscription)
     this.tryLoad(subscription)
@@ -192,20 +200,20 @@ export default class ImagePump<I extends ID, W extends number, ID = I> {
       if (!sourceState) return // the state was dropped before the load began
       sourceState.status = EImagePumpSourceStatus.loading
       const startTime = Date.now()
-      let result = false
+      let isResult = false
       try {
-        result = await this.createSourceLoadPromise(sourceState.src)
+        isResult = await this.createSourceLoadPromise(sourceState.src)
       } catch {
         // A rejected loader (e.g. a custom one) is a failed load, not a pump error.
-        result = false
+        isResult = false
       }
       const duration = Date.now() - startTime
       // The slot may have been dropped (or dropped and re-created) while
       // loading: never touch a slot we no longer own.
       const imageState = this.#state.get(imageId)
       if (!imageState || imageState[widthKey] !== sourceState) return
-      sourceState.status = result ? EImagePumpSourceStatus.loaded : EImagePumpSourceStatus.failed
-      if (result) {
+      sourceState.status = isResult ? EImagePumpSourceStatus.loaded : EImagePumpSourceStatus.failed
+      if (isResult) {
         this.publishSuccess(imageId, widthKey, sourceState.src, imageState)
       } else {
         this.publishFailure(imageId, widthKey, sourceState.src, imageState)
@@ -224,15 +232,16 @@ export default class ImagePump<I extends ID, W extends number, ID = I> {
     }
   }
 
-  private createSourceLoadPromise(source: string): Promise<boolean> {
+  private async createSourceLoadPromise(source: string): Promise<boolean> {
     const loadPromise = createImagePromise(source)
     const { loadTimeoutMs } = this.options
     if (!loadTimeoutMs) return loadPromise
     // A stalled request would hold its pump slot forever: race it with a timeout.
-    return Promise.race([
-      loadPromise,
-      timerPromise(loadTimeoutMs).then((): false => false),
-    ])
+    const timeoutLoad = async (): Promise<boolean> => {
+      await timerPromise(loadTimeoutMs)
+      return false
+    }
+    return Promise.race([loadPromise, timeoutLoad()])
   }
 
   private getNextLoad(): IImagePumpImageSubscription<I, W> | undefined {
@@ -329,7 +338,7 @@ export default class ImagePump<I extends ID, W extends number, ID = I> {
     const imageId = createImageId(image)
     const imageState = this.#state.get(imageId)
     if (!imageState) return undefined
-    if (!width) {
+    if (width === undefined) {
       let widthIndex = this.lastWidthIndex
       // Look for the closest smaller loaded or loading width
       while (widthIndex >= 0) {

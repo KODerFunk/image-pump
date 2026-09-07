@@ -1,4 +1,6 @@
-/** @type {import('jest').Config} */
+/**
+@type {import('jest').Config}
+*/
 module.exports = {
   // Specs declare jsdom via a per-file docblock (`@jest-environment jsdom`),
   // because only createImagePromise touches browser APIs (Image, decode).

@@ -21,7 +21,14 @@ export default tseslint.config(
       }],
       // Class modules are PascalCase (ImagePump.ts), as in the project of origin.
       'unicorn/filename-case': 'off',
-      '@typescript-eslint/prefer-enum-initializers': 'error',
+      // The `widthKey in imageState` membership idiom is the core of the
+      // state model; Object.hasOwn would not read clearer here.
+      'unicorn/no-computed-property-existence-check': 'off',
+      // `onlyLoaded` is a published API parameter — renaming is a breaking change.
+      'unicorn/consistent-boolean-name': 'off',
+      // The public `createImageSrc` field is deliberately declared between
+      // the private fields (see ADR TRADEOFFS).
+      'unicorn/consistent-class-member-order': 'off',
     },
   },
   {
@@ -35,6 +42,10 @@ export default tseslint.config(
       '@typescript-eslint/no-require-imports': 'off',
       'unicorn/prefer-module': 'off',
       'unicorn/prevent-abbreviations': 'off',
+      // `prepare-dist.js` / `rootDir` / `cjsDir` are established names.
+      'unicorn/name-replacements': 'off',
+      // The sourceMappingURL patch is a template-vs-template replacement.
+      'unicorn/no-unsafe-string-replacement': 'off',
     },
   },
   {
@@ -44,6 +55,11 @@ export default tseslint.config(
       'unicorn/consistent-function-scoping': 'off',
       // Specs pass explicit `undefined` to pin call signatures.
       'unicorn/no-useless-undefined': 'off',
+      // Specs build deeply nested fc/expect fixtures and interpret generated
+      // command lists with early exits — both are clearer as-is.
+      'unicorn/max-nested-calls': 'off',
+      'unicorn/no-break-in-nested-loop': 'off',
+      'unicorn/no-unreadable-for-of-expression': 'off',
     },
   },
 )

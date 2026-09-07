@@ -3,13 +3,14 @@ export default function createImagePromise(source: string): Promise<boolean> {
   return new Promise((resolve) => {
     const img = new Image()
     // eslint-disable-next-line unicorn/prefer-add-event-listener
-    img.onload = () => {
+    img.onload = async () => {
       if ('decode' in img) {
-        img.decode().then(() => {
+        try {
+          await img.decode()
           resolve(true)
-        }, () => {
+        } catch {
           resolve(false)
-        })
+        }
       } else {
         resolve(true)
       }

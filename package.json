@@ -64,21 +64,39 @@
     "test:ci": "jest --ci",
     "test:watch": "jest --watch",
     "check:dist": "publint && attw --pack .",
+    "size": "size-limit",
     "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build && npm run check:dist"
   },
+  "size-limit": [
+    {
+      "name": "ESM entry",
+      "path": "dist/esm/*.js",
+      "gzip": true,
+      "limit": "7 KB"
+    },
+    {
+      "name": "CJS entry",
+      "path": "dist/cjs/*.js",
+      "gzip": true,
+      "limit": "8 KB"
+    }
+  ],
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@eslint/js": "^9.9.4",
+    "@eslint/js": "^10.0.1",
+    "@size-limit/file": "^13.0.3",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.13.1",
-    "eslint": "^9.9.4",
-    "eslint-plugin-unicorn": "^65.0.1",
+    "eslint": "^10.10.0",
+    "eslint-plugin-unicorn": "^74.0.0",
+    "fast-check": "^4.9.0",
     "flush-promises": "^1.0.2",
     "jest": "^30.2.0",
     "jest-environment-jsdom": "^30.2.0",
     "publint": "^0.3.24",
+    "size-limit": "^13.0.3",
     "ts-jest": "^29.4.0",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.61.0"
+    "typescript-eslint": "^8.70.0"
   }
 }

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `getAnyLoaded` no longer treats width `0` as "no width" — the check is an
+  explicit `width === undefined` now.
+
+### Added
+
+- A property-based spec (`fast-check`): randomly generated command sequences
+  must keep every documented guarantee — dedup, the concurrency budget,
+  no-downgrade delivery and the terminality of `failed`.
+- A gzip size budget for both dist entries (`size-limit`, `npm run size`,
+  enforced in CI); the README states the actual figure.
+
+### Changed
+
+- Dev-dependencies: `eslint` 10, `@eslint/js` 10, `eslint-plugin-unicorn` 74,
+  `typescript-eslint` 8.70 — new unicorn rules that fit are applied
+  (`Number.isSafeInteger`, `await` over `.then()` chains), the ones fighting
+  established idioms (`key in state` membership, the public `onlyLoaded`
+  parameter, the class field placement) are turned off with comments.
+  `typescript` stays pinned to `~5.9` and `@types/node` to the 24.x line.
+- CI: build and dist checks moved from the Node matrix into a dedicated job,
+  GitHub Actions are pinned to the current major (`@v7`), and the coverage
+  artifact is uploaded once (from the Node 24 leg).
+
 ## [0.1.0] - 2026-09-06
 
 ### Fixed

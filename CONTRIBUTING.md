@@ -16,15 +16,23 @@ npm run typecheck   # tsc --noEmit
 npm test            # jest + coverage (thresholds in jest.config.js)
 npm run build       # dual tsc build → dist/esm + dist/cjs
 npm run check:dist  # publint + are-the-types-wrong over the built package
+npm run size        # size-limit gzip budget over the built dist entries
 ```
 
-CI runs the same chain on Node 20/22/24.
+CI runs the same chain on Node 20/22/24; build and dist/size checks run once
+in a dedicated job (Node 24).
 
 ## The spec is the contract
 
 `src/ImagePump.spec.ts` mirrors the README "Guarantees" section one-to-one.
 When you change observable behavior, update both — a guarantee without a
 test (or a test without a documented guarantee) is a bug.
+
+`src/ImagePump.property.spec.ts` complements the scenarios with fast-check:
+it replays randomly generated command sequences (subscribe / unsubscribe /
+prefetch / dropState / load settle) over a small world and asserts the same
+guarantees as invariants — request dedup, the concurrency budget,
+no-downgrade delivery, `failed` terminal per `dropState` epoch.
 
 Conventions:
 

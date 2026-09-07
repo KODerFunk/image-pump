@@ -7,16 +7,17 @@
 A framework-agnostic progressive responsive-image loading orchestrator for the browser.
 
 It coordinates loading of **the same image in multiple widths** (a "width ladder",
-the srcset sizes your image backend produces) with:
+the srcset sizes your image backend produces) so that every consumer gets the
+best width already available — never a duplicate request, never a downgrade.
+The mechanics:
 
 - a **concurrency limit** (`maxActivePumps`) and an internal load queue,
 - **subscriptions** ("I need image X at width W, notify me when usable"),
 - **fallback / upgrade semantics** over the width ladder — a subscriber may be
   temporarily served a smaller width, then upgraded, but **never downgraded**,
 - request **deduplication**: one image × one width = at most one network request,
-- **backpressure**: after a slow load the pump keeps its slot busy for a couple
-  of frames, so upgrade bursts cannot saturate the network channel and starve
-  not-yet-visible images.
+- **backpressure**: after a slow load the pump idles its slot for a couple of
+  frames, so upgrade bursts cannot starve not-yet-visible images.
 
 Zero runtime dependencies. TypeScript, dual ESM/CJS build.
 
@@ -25,7 +26,7 @@ Zero runtime dependencies. TypeScript, dual ESM/CJS build.
 - [Motivation](#motivation)
 - [Why not native `srcset`/`sizes`?](#why-not-native-srcsetsizes)
 - [Core model](#core-model)
-- [Guarantees (the contract)](#guarantees-the-contract-enforced-by-the-spec)
+- [Guarantees (the contract, enforced by the spec)](#guarantees-the-contract-enforced-by-the-spec)
 - [Installation](#installation)
 - [Quick start](#quick-start)
 - [API](#api)
@@ -55,10 +56,9 @@ stays declarative: subscribe to what you need, render what you get.
 
 Lazy loaders trigger requests, framework image components generate markup,
 Suspense image caches deduplicate a single source — but none of them
-orchestrates many consumers of the same image across a width ladder. To our
-knowledge, no library combines progressive width upgrades, a shared concurrency
-budget, per-`(image, width)` deduplication and no-downgrade delivery — that
-combination is the reason ImagePump exists.
+orchestrates many consumers of the same image across a width ladder; filling
+that gap is the reason ImagePump exists (see
+[Related libraries](#related-libraries) for the landscape).
 
 ## Why not native `srcset`/`sizes`?
 
@@ -95,9 +95,8 @@ ImagePump
   for what to include — and what to deliberately exclude).
 - **width ladder** — the ascending list of widths your backend can produce.
   Validated at construction time (dev mode only).
-- **status** per `(imageId, width)`: `pending → loading → loaded | failed`.
-  `failed` is terminal for the current pump lifetime (no re-fetch on
-  re-subscribe; retries are a roadmap item).
+- **status** per `(imageId, width)`: `pending → loading → loaded | failed`
+  (`failed` is terminal — guarantee 5).
 
 ### Subscribe flow
 
@@ -109,20 +108,15 @@ ImagePump
    in the queue and is picked by `getNextLoad()` when a slot frees up.
 3. On success, `publishSuccess` notifies the image's subscribers with the
    loaded `src` — respecting the no-downgrade rule (see below). On failure,
-   `onFailure` subscribers are notified the same way. With `immediate: true`
-   the best already-known `src` (if any) is also delivered synchronously at
-   subscribe time.
+   `onFailure` subscribers are notified the same way.
 4. The returned function unsubscribes; it is idempotent (double call is safe).
 
 ### needsLoad — when a request is skipped
 
 A load for `(imageId, width)` is **not** started when this width or any width
-**above** it is already `loading` or `loaded`:
-
-- loading 400 → subscribing to 100 issues no request (100 will be upgraded to
-  400 when it arrives);
-- the same `(imageId, width)` subscribed twice → one request;
-- a `failed` width is never retried.
+**above** it is already `loading` or `loaded` (loading 400 → subscribing to
+100 issues no request; the same `(imageId, width)` subscribed twice → one
+request), and a `failed` width is never retried.
 
 ### getAnyLoaded — synchronous lookup
 
@@ -135,15 +129,11 @@ without waiting:
   useful to render something that will be in cache soon;
 - `width: undefined` → the closest loaded/loading width from the top.
 
-Use `onlyLoaded: true` when the consumer cannot tolerate a `loading` src (e.g.
-it must not point `<img>` at a URL that is not in cache yet).
-
 ### No-downgrade rule
 
-A subscriber's rendered width may only grow. When a width finishes loading,
-subscribers that already hold an equal-or-bigger loaded width are not notified.
-This covers all the orderings (bigger resolved first, smaller resolved later;
-a smaller width loading after a bigger one finished, etc.).
+A subscriber's rendered width may only grow: when a width finishes loading,
+subscribers that already hold an equal-or-bigger loaded width are not
+notified — whichever order the widths resolved in.
 
 ### Backpressure pause
 
@@ -151,16 +141,6 @@ When a load takes longer than `IMAGE_PUMP_AFTER_LOAD_DELAY` (2 frames at 60
 FPS ≈ 34 ms), the pump keeps its slot busy for the same delay before taking
 the next queued load. This prevents a cascade of upgrades from monopolizing
 the channel right after a slow response.
-
-### Slot cleanup
-
-A slot exists to serve subscriptions. When the last subscriber of a
-**pending** slot goes away, the slot is unreachable garbage (only
-subscriptions trigger loads) and is dropped immediately — long-lived
-galleries do not accumulate dead slots. **Loaded** slots stay as a cache;
-**failed** slots stay to keep `failed` terminal for re-subscribes.
-`dropState(image)` drops everything about an image, including its live
-subscriptions; in-flight loads finish silently.
 
 ## Guarantees (the contract, enforced by the spec)
 
@@ -179,8 +159,9 @@ subscriptions; in-flight loads finish silently.
    wins for everyone (see Design notes).
 7. Subscriber callbacks (`callback` and `onFailure`) are isolated: one
    throwing cannot break other notifications or the pump.
-8. A pending slot that loses its last subscriber is garbage-collected;
-   loaded slots stay as a cache, failed slots stay to keep guarantee 5.
+8. A pending slot that loses its last subscriber is garbage-collected — only
+   subscriptions trigger loads, so the slot is unreachable; loaded slots stay
+   as a cache, failed slots stay to keep guarantee 5.
 9. `dropState(image)` wipes the image's state and live subscriptions;
    in-flight loads finish silently, stale unsubscribe functions become no-ops.
 
@@ -261,6 +242,10 @@ several src variants (formats) share one cache slot.
 - `subscriptions` — read-only live subscription list
 - `activePumps: number`
 
+The package also exports the `EImagePumpSourceStatus` const (the `state`
+statuses), the `createImagePromise` default loader and all option/subscription
+types.
+
 ## Recipes
 
 ### React hook (canonical usage from the project of origin)
@@ -310,27 +295,19 @@ the loaded slot stays in the cache for the actual subscription — no
 bookkeeping to undo. A prefetch of a width that is already superseded by a
 bigger loading one leaves no trace at all.
 
-### SSR / first render without a pump
+### Rendering without a pump (SSR, first render, bots)
 
-On the server there is no pump; render the URL the cache would eventually
-hold, or an LQIP:
-
-```ts
-const src = pump.getAnyLoaded(image, width, true) || pump.createImageSrc(image, width)
-```
-
-`onlyLoaded: true` avoids handing the browser a `loading` src that may never
-finish before hydration.
-
-### Bots and crawlers
-
-Bots get the direct src without waiting for subscriptions and pump bookkeeping:
+When there is no time to wait for subscriptions — the server, a bot, the very
+first render — fall back to the URL the cache would eventually hold, or an LQIP:
 
 ```ts
 const src = isBot
   ? pump.createImageSrc(image, width)
-  : pump.getAnyLoaded(image, width)
+  : pump.getAnyLoaded(image, width, true) || pump.createImageSrc(image, width)
 ```
+
+`onlyLoaded: true` avoids handing the browser a `loading` src that may never
+finish before hydration.
 
 ## Design notes
 
@@ -354,9 +331,7 @@ an `<img>` at it merely defers the decode, not the network. Pass
 Consumer callbacks (`callback`, `onFailure`) can throw without breaking
 neighboring notifications or the pump's accounting; the load path releases
 its slot in a `finally`, so no failure — a rejected custom loader included —
-can permanently shrink the concurrency budget. The `loadTimeoutMs` option
-adds a stall kill-switch: a load older than the timeout is failed instead of
-holding its slot forever.
+can permanently shrink the concurrency budget.
 
 ### Queue ordering
 
@@ -395,10 +370,13 @@ ImagePump fills.
 
 ## Development
 
-The development setup, the full verification chain (lint → typecheck →
-test → build → dist checks), the contribution conventions and the release
-process are described in [CONTRIBUTING.md](./CONTRIBUTING.md). User-facing
-changes are tracked in [CHANGELOG.md](./CHANGELOG.md).
+The [Guarantees](#guarantees-the-contract-enforced-by-the-spec) section is
+mirrored one-to-one by `src/ImagePump.spec.ts` — when observable behavior
+changes, update both. The development setup, the full verification chain
+(lint → typecheck → test → build → dist checks), the contribution conventions
+and the release process are described in
+[CONTRIBUTING.md](./CONTRIBUTING.md). User-facing changes are tracked in
+[CHANGELOG.md](./CHANGELOG.md).
 
 ## Roadmap
 

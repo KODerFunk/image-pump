@@ -78,7 +78,7 @@
     "jest-environment-jsdom": "^30.2.0",
     "publint": "^0.3.24",
     "ts-jest": "^29.4.0",
-    "typescript": "~5.9.3",
+    "typescript": "~7.0.2",
     "typescript-eslint": "^8.61.0"
   }
 }

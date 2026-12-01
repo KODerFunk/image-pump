@@ -5,10 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-01
 
 ### Fixed
 
+- CJS declarations resolve for NodeNext consumers again: renaming `.d.ts` to
+  `.d.cts` now also rewrites the relative specifiers to `.cjs`. A `./x.js`
+  specifier resolves to `./x.d.ts`, which the rename had just removed, so
+  NodeNext fell back to the untyped `.js` module and every exported symbol
+  silently became `any`.
 - `getAnyLoaded` no longer treats width `0` as "no width" — the check is an
   explicit `width === undefined` now.
 

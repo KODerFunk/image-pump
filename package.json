@@ -1,6 +1,6 @@
 {
   "name": "image-pump",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Progressive responsive-image loading orchestrator: width ladder, concurrency limit, subscriptions, fallback upgrades without downgrades",
   "keywords": [
     "image",

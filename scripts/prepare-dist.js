@@ -20,7 +20,13 @@ for (const file of fs.readdirSync(cjsDir)) {
   const dctsPath = path.join(cjsDir, `${base}.d.cts`)
   fs.renameSync(dtsPath, dctsPath)
   const contents = fs.readFileSync(dctsPath, 'utf8')
-  fs.writeFileSync(dctsPath, contents.replaceAll(`sourceMappingURL=${base}.d.ts.map`, `sourceMappingURL=${base}.d.cts.map`))
+  fs.writeFileSync(dctsPath, contents
+    .replaceAll(`sourceMappingURL=${base}.d.ts.map`, `sourceMappingURL=${base}.d.cts.map`)
+    // A './x.js' specifier resolves to './x.d.ts', which the rename above just
+    // removed: NodeNext would fall back to the untyped .js file and every
+    // re-exported symbol would silently degrade to `any`. '.cjs' resolves to
+    // the renamed './x.d.cts'.
+    .replaceAll(/(from\s+'\.[^']*?)\.js(')/g, '$1.cjs$2'))
   const mapPath = path.join(cjsDir, `${base}.d.ts.map`)
   if (fs.existsSync(mapPath)) {
     const map = JSON.parse(fs.readFileSync(mapPath, 'utf8'))

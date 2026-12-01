@@ -88,7 +88,7 @@
     "@types/jest": "^30.0.0",
     "@types/node": "^24.13.1",
     "eslint": "^10.10.0",
-    "eslint-plugin-unicorn": "^74.0.0",
+    "eslint-plugin-unicorn": "^80.0.0",
     "fast-check": "^4.9.0",
     "flush-promises": "^1.0.2",
     "jest": "^30.2.0",
